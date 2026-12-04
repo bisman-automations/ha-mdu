@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.7] - 2026-12-04
+
+### Security
+
+- **Account and service numbers stay out of the log.** When a service's usage couldn't be read, or a closed service was skipped, the log named the service by its agreement number, and debug logging also showed the account number on every refresh and the raw portal answer when usage history was missing. Log lines now name a service by its type and a short tag that tells services apart without revealing them. Diagnostics already left these numbers out.
+
 ## [1.1.6] - 2026-11-27
 
 ### Changed
@@ -178,6 +184,7 @@ First stable release, checked against a real MDU account.
 - Monthly long-term statistics for each service, for the Energy dashboard.
 - Reauthentication when the password changes or MDU asks for a new code.
 
+[1.1.7]: https://github.com/bisman-automations/ha-mdu/compare/v1.1.6...v1.1.7
 [1.1.6]: https://github.com/bisman-automations/ha-mdu/compare/v1.1.5...v1.1.6
 [1.1.5]: https://github.com/bisman-automations/ha-mdu/compare/v1.1.4...v1.1.5
 [1.1.4]: https://github.com/bisman-automations/ha-mdu/compare/v1.1.3...v1.1.4

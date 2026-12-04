@@ -154,7 +154,8 @@ class MDUCoordinator(DataUpdateCoordinator[MDUData]):
             hass,
             _LOGGER,
             config_entry=entry,
-            name=f"{DOMAIN}_{entry.data[CONF_ACCOUNT_ID]}",
+            # Logged on every refresh, so not the account number.
+            name=f"{DOMAIN}_{entry.entry_id}",
             update_interval=UPDATE_INTERVAL,
             # MDUData compares by value: a refresh that brings back the same
             # figures doesn't rewrite every entity's state.
@@ -214,7 +215,9 @@ class MDUCoordinator(DataUpdateCoordinator[MDUData]):
         for agreement in account.service_agreements:
             if not agreement.active:
                 _LOGGER.debug(
-                    "Skipping closed service %s (%s)", agreement.sa_id, agreement.status
+                    "Skipping closed service %s (%s)",
+                    agreement.log_name,
+                    agreement.status,
                 )
                 continue
             try:
@@ -223,7 +226,7 @@ class MDUCoordinator(DataUpdateCoordinator[MDUData]):
                 )
             except MDUError as err:
                 _LOGGER.warning(
-                    "Could not read usage for service %s: %s", agreement.sa_id, err
+                    "Could not read usage for service %s: %s", agreement.log_name, err
                 )
                 continue
             if history is not None and history.months:
@@ -333,7 +336,8 @@ class MDUCoordinator(DataUpdateCoordinator[MDUData]):
             unit_class=unit_class,
             unit_of_measurement=unit,
         )
-        _LOGGER.debug("Writing %d monthly statistics to %s", len(statistics), stat_id)
+        # The statistic id holds the account and service numbers: not logged.
+        _LOGGER.debug("Writing %d monthly statistics in %s", len(statistics), unit)
         async_add_external_statistics(self.hass, metadata, statistics)
 
 

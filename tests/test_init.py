@@ -260,3 +260,37 @@ async def test_unchanged_refresh_skips_writes(
         await hass.async_block_till_done()
         assert add_stats.call_count == written * 2
         assert hass.states.get("sensor.mdu_home_account_balance").state == "12.5"
+
+
+async def test_service_numbers_stay_out_of_the_logs(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    client: MagicMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Service agreement, premise and account numbers aren't written to the log
+    (diagnostics redact them too)."""
+    caplog.set_level("DEBUG", logger="custom_components.mdu")
+    read = client.get_usage.side_effect
+
+    def gas_fails(sa, **kwargs):
+        if sa.sa_id == "5550002":
+            raise MDUConnectionError("busy")
+        return read(sa, **kwargs)
+
+    client.get_usage.side_effect = gas_fails
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await async_wait_recording_done(hass)
+    ours = "\n".join(
+        r.getMessage()
+        for r in caplog.records
+        if r.name.startswith("custom_components.mdu")
+    )
+    assert "Could not read usage" in ours  # the failure was logged
+    account = parse_account(load_fixture("session_user.json")["selectedAccount"])
+    private = {"1234567890"}
+    for sa in account.service_agreements:
+        private |= {sa.sa_id, sa.premise_id}
+    for number in private:
+        assert number not in ours

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+import hashlib
 from http.cookies import Morsel
 import json
 import logging
@@ -106,6 +107,16 @@ class ServiceAgreement:
     @property
     def key(self) -> str:
         return f"{self.sa_id}_{self.premise_id}"
+
+    @property
+    def log_name(self) -> str:
+        """How log lines name this service: its type and a short one-way tag.
+
+        The agreement and premise numbers are personal (diagnostics redact
+        them), so they're never written to the log.
+        """
+        tag = hashlib.sha256(self.key.encode()).hexdigest()[:6]
+        return f"{self.sa_type or 'service'} #{tag}"
 
 
 @dataclass(frozen=True)
@@ -504,7 +515,11 @@ class MDUClient:
             json_body={"saId": agreement.sa_id, "premiseId": agreement.premise_id},
         )
         if not isinstance(data, dict) or data.get("status") != "SUCCESS":
-            _LOGGER.debug("No usage history for %s: %s", agreement.key, data)
+            _LOGGER.debug(
+                "No usage history for %s (status %s)",
+                agreement.log_name,
+                data.get("status") if isinstance(data, dict) else type(data).__name__,
+            )
             return None
         return parse_usage(agreement, data.get("object") or {}, today or date.today())
 
